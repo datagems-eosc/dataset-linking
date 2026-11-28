@@ -369,7 +369,7 @@ def build_graph_json(report: Dict, dp1: Dict, dp2: Dict) -> Dict:
             "id": file_comp_id,
             "labels": ["FileObjectComparison"],
             "properties": {
-                "targetProperty": "name",
+                "targetProperty": "filename",
                 "similarityScore": 100.0
             }
         })
@@ -409,7 +409,7 @@ def build_graph_json(report: Dict, dp1: Dict, dp2: Dict) -> Dict:
             "id": file_comp_id,
             "labels": ["FileObjectComparison"],
             "properties": {
-                "targetProperty": "name",
+                "targetProperty": "filename",
                 "similarityScore": 100.0
             }
         })

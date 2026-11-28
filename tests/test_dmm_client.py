@@ -23,6 +23,11 @@ GRAPH = {
             "labels": ["PropertyComparison"],
             "properties": {"similarityScore": 80.0, "targetProperty": "keywords"},
         },
+        {
+            "id": "file-1",
+            "labels": ["cr:FileObject"],
+            "properties": {"name": "private-file.pdf", "contentUrl": "private-url"},
+        },
     ],
     "edges": [
         {
@@ -30,13 +35,18 @@ GRAPH = {
             "to": "dataset-1",
             "labels": ["HAS_TARGET"],
             "properties": {"similarityScore": 80.0},
-        }
+        },
+        {
+            "from": "dataset-1",
+            "to": "file-1",
+            "labels": ["distribution"],
+        },
     ],
 }
 
 
 class DMMClientTests(unittest.TestCase):
-    def test_prepare_graph_clears_only_dataset_properties(self):
+    def test_prepare_graph_uses_references_and_omits_distributions(self):
         prepared = prepare_graph_for_dmm(GRAPH)
 
         self.assertEqual(prepared["nodes"][0]["properties"], {})
@@ -44,9 +54,14 @@ class DMMClientTests(unittest.TestCase):
             prepared["nodes"][1]["properties"],
             GRAPH["nodes"][1]["properties"],
         )
-        self.assertEqual(prepared["edges"], GRAPH["edges"])
+        self.assertEqual(prepared["nodes"][2]["properties"], {})
+        self.assertEqual(
+            prepared["edges"],
+            [GRAPH["edges"][0]],
+        )
         self.assertNotEqual(prepared, GRAPH)
         self.assertNotEqual(GRAPH["nodes"][0]["properties"], {})
+        self.assertNotEqual(GRAPH["nodes"][2]["properties"], {})
 
     @patch("dl.dmm_client.requests.post")
     def test_register_sends_sanitized_graph_and_bearer_token(self, post):
@@ -65,7 +80,8 @@ class DMMClientTests(unittest.TestCase):
         self.assertEqual(request["headers"]["Authorization"], "Bearer test-token")
         self.assertEqual(request["json"]["nodes"][0]["properties"], {})
         self.assertEqual(request["json"]["nodes"][1]["properties"], GRAPH["nodes"][1]["properties"])
-        self.assertEqual(request["json"]["edges"], GRAPH["edges"])
+        self.assertEqual(request["json"]["nodes"][2]["properties"], {})
+        self.assertEqual(request["json"]["edges"], [GRAPH["edges"][0]])
 
     @patch("dl.dmm_client.requests.post")
     def test_non_2xx_response_is_reported(self, post):

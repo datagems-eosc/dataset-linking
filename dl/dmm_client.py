@@ -34,11 +34,22 @@ class DMMRegistrationError(RuntimeError):
 
 
 def prepare_graph_for_dmm(graph: Dict[str, Any]) -> Dict[str, Any]:
-    """Return a DMM-safe copy without metadata on existing dataset nodes."""
+    """Return a DMM-safe copy for Dataset Linking registration.
+
+    Dataset and FileObject nodes are references to objects already stored in
+    MoMa, so their metadata must not be sent in a relationship payload.
+    ``distribution`` edges are also omitted: MoMa can reconstruct them from
+    its stored dataset metadata and validates them when they are supplied.
+    """
     payload = copy.deepcopy(graph)
     for node in payload.get("nodes", []) or []:
-        if "sc:Dataset" in (node.get("labels") or []):
+        labels = node.get("labels") or []
+        if "sc:Dataset" in labels or "cr:FileObject" in labels:
             node["properties"] = {}
+    payload["edges"] = [
+        edge for edge in payload.get("edges", []) or []
+        if "distribution" not in (edge.get("labels") or [])
+    ]
     return payload
 
 
