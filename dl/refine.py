@@ -376,8 +376,7 @@ def build_graph_json(report: Dict, dp1: Dict, dp2: Dict) -> Dict:
         edges.append({
             "from": link_id,
             "to": file_comp_id,
-            "labels": ["HAS_COMPARISON"],
-            "properties": {"weight": 1.0}
+            "labels": ["HAS_COMPARISON"]
         })
         edges.append({"from": file_comp_id, "to": f1_id, "labels": ["HAS_TARGET"]})
         edges.append({"from": file_comp_id, "to": f2_id, "labels": ["HAS_TARGET"]})
@@ -416,8 +415,7 @@ def build_graph_json(report: Dict, dp1: Dict, dp2: Dict) -> Dict:
         edges.append({
             "from": link_id,
             "to": file_comp_id,
-            "labels": ["HAS_COMPARISON"],
-            "properties": {"weight": 1.0}
+            "labels": ["HAS_COMPARISON"]
         })
         edges.append({"from": file_comp_id, "to": t1["id"], "labels": ["HAS_TARGET"]})
         edges.append({"from": file_comp_id, "to": t2["id"], "labels": ["HAS_TARGET"]})
