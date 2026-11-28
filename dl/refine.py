@@ -327,6 +327,13 @@ def build_graph_json(report: Dict, dp1: Dict, dp2: Dict) -> Dict:
     common_documents = report.get("txt_comparison", {}).get("common_document_names", [])
     file_link_id = None
 
+    def file_object_id(table: Dict[str, Any], distribution_map: Dict[str, Dict[str, Any]]) -> str:
+        """Use the stored MoMa FileObject id when a table maps to a distribution."""
+        distribution = distribution_map.get(normalize_name(table.get("name")))
+        if distribution and distribution.get("@id"):
+            return str(distribution["@id"])
+        return str(table.get("id") or uuid.uuid4())
+
     def ensure_file_link() -> str:
         nonlocal file_link_id
         if file_link_id:
@@ -388,10 +395,13 @@ def build_graph_json(report: Dict, dp1: Dict, dp2: Dict) -> Dict:
     tables2 = {normalize_name(t["name"]): t for t in csv_ext2["tables"] if t.get("name")}
     for table_key in sorted(set(tables1) & set(tables2)):
         t1, t2 = tables1[table_key], tables2[table_key]
+        t1_id = file_object_id(t1, dist1_map)
+        t2_id = file_object_id(t2, dist2_map)
         for td, parent in [(t1, ds1_id), (t2, ds2_id)]:
-            if td["id"] not in linked_ids:
+            td_id = t1_id if td is t1 else t2_id
+            if td_id not in linked_ids:
                 nodes.append({
-                    "id": td["id"], "labels": ["cr:FileObject"],
+                    "id": td_id, "labels": ["cr:FileObject"],
                     "properties": {
                         "name": td["name"],
                         "type": "cr:FileObject",
@@ -399,8 +409,8 @@ def build_graph_json(report: Dict, dp1: Dict, dp2: Dict) -> Dict:
                         "contentUrl": td.get("url", "")
                     }
                 })
-                edges.append({"from": parent, "to": td["id"], "labels": ["distribution"]})
-                linked_ids.add(td["id"])
+                edges.append({"from": parent, "to": td_id, "labels": ["distribution"]})
+                linked_ids.add(td_id)
 
         link_id = ensure_file_link()
         file_comp_id = str(uuid.uuid4())
@@ -417,8 +427,8 @@ def build_graph_json(report: Dict, dp1: Dict, dp2: Dict) -> Dict:
             "to": file_comp_id,
             "labels": ["HAS_COMPARISON"]
         })
-        edges.append({"from": file_comp_id, "to": t1["id"], "labels": ["HAS_TARGET"]})
-        edges.append({"from": file_comp_id, "to": t2["id"], "labels": ["HAS_TARGET"]})
+        edges.append({"from": file_comp_id, "to": t1_id, "labels": ["HAS_TARGET"]})
+        edges.append({"from": file_comp_id, "to": t2_id, "labels": ["HAS_TARGET"]})
 
     return {"nodes": nodes, "edges": edges}
 
